@@ -27,6 +27,7 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.ParsingLoadable
 import dev.frost819.newbv.player.AbstractVideoPlayer
 import dev.frost819.newbv.player.VideoPlayerOptions
+import dev.frost819.newbv.player.formatBitrateKbps
 import dev.frost819.newbv.player.formatMinSec
 import dev.frost819.newbv.player.isAudioRenderError
 import dev.frost819.newbv.player.isVideoDecodeError
@@ -89,10 +90,24 @@ class ExoMediaPlayer(
     private var behindLiveWindowRecoverCount = 0
     private var behindLiveWindowLastRecoverAtMs = 0L
 
+    /**
+     * 派生自共享 client 的媒体请求 client。
+     *
+     * `newBuilder()` 只叠加拦截器，连接池与 Dispatcher 仍复用 [httpClient]，
+     * 不会为每个播放器实例新增一套线程池。
+     */
+    private val mediaHttpClient =
+        httpClient
+            .newBuilder()
+            .addInterceptor(MediaRangeInterceptor)
+            .build()
+
     private val httpDataSourceFactory =
-        OkHttpDataSource.Factory(httpClient).apply {
+        OkHttpDataSource.Factory(mediaHttpClient).apply {
+            // Range 不能放进默认请求头：seek 时 media3 会用 addHeader 再追加一个，
+            // 首包兜底由 MediaRangeInterceptor 在「请求没有 Range」时补。
+            setDefaultRequestProperties(MediaRequestHeaders.of(options.referer))
             options.userAgent?.let { setUserAgent(it) }
-            options.referer?.let { setDefaultRequestProperties(mapOf("referer" to it)) }
         }
 
     private val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
@@ -313,7 +328,8 @@ class ExoMediaPlayer(
                 speed: ${speed}x
                 buffered: $bufferedPercentage%
                 resolution: ${mPlayer?.videoSize?.width} x ${mPlayer?.videoSize?.height}
-                audio: ${mPlayer?.audioFormat?.bitrate ?: 0} kbps
+                video: ${(mPlayer?.videoFormat?.bitrate ?: 0).formatBitrateKbps()}
+                audio: ${(mPlayer?.audioFormat?.bitrate ?: 0).formatBitrateKbps()}
                 video codec: ${mPlayer?.videoFormat?.sampleMimeType ?: "null"}
                 audio codec: ${mPlayer?.audioFormat?.sampleMimeType ?: "null"} ($audioRendererName)
                 """.trimIndent()

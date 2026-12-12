@@ -51,6 +51,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.RetryButton
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
@@ -123,6 +124,7 @@ fun LiveContent(
             FollowHeader(
                 focusRequester = navFocusRequester,
                 focusSaver = focusSaver,
+                followTotal = state.followTotal,
                 onMoreClick = { navController.navigate(LiveFollowRoute) },
             )
         }
@@ -138,11 +140,17 @@ fun LiveContent(
             }
         } else if (state.followError) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "加载失败",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = "加载失败",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    RetryButton(onClick = { viewModel.loadFollowLive() })
+                }
             }
         } else if (state.followItems.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -226,6 +234,7 @@ fun LiveContent(
                 isError = state.recommendError,
                 hasMore = state.recommendHasMore,
                 itemsIsEmpty = state.recommendItems.isEmpty(),
+                onRetry = { viewModel.loadMoreRecommend() },
             )
         }
     }
@@ -241,6 +250,7 @@ fun LiveContent(
 private fun FollowHeader(
     focusRequester: FocusRequester,
     focusSaver: FocusSaver,
+    followTotal: Int,
     onMoreClick: () -> Unit,
 ) {
     Row(
@@ -252,6 +262,14 @@ private fun FollowHeader(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        if (followTotal > 0) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "$followTotal 人正在直播",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.width(12.dp))
         Surface(
             modifier =

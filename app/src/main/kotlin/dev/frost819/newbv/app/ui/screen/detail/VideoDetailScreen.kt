@@ -29,6 +29,8 @@ import androidx.compose.material.icons.outlined.Paid
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Paid
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Star
@@ -72,6 +74,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
+import dev.frost819.newbv.app.ui.component.RetryButton
 import dev.frost819.newbv.app.ui.component.UpActionButton
 import dev.frost819.newbv.app.ui.component.comment.CommentDialogMode
 import dev.frost819.newbv.app.ui.component.comment.CommentsDialog
@@ -209,36 +212,10 @@ private fun ErrorScreen(
                 text = message.ifBlank { "加载失败" },
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Surface(
-                modifier =
-                    Modifier
-                        .focusRequester(focusRequester)
-                        .touchClickable(onClick = onRetry),
+            RetryButton(
                 onClick = onRetry,
-                shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
-                border =
-                    ClickableSurfaceDefaults.border(
-                        focusedBorder =
-                            Border(
-                                border =
-                                    androidx.compose.foundation.BorderStroke(
-                                        2.dp,
-                                        MaterialTheme.colorScheme.border,
-                                    ),
-                                shape = MaterialTheme.shapes.medium,
-                            ),
-                    ),
-                colors =
-                    focusInvertedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    text = "重试",
-                )
-            }
+                focusRequester = focusRequester,
+            )
         }
     }
 }
@@ -512,6 +489,24 @@ private fun FavoriteFolderDialog(
                         val selected = selectedIds.contains(folder.id)
                         androidx.tv.material3.FilterChip(
                             selected = selected,
+                            // 用复选框图标标示选中状态：TV Material3 的 FilterChip 在聚焦态下
+                            // focusedContainerColor 与 focusedSelectedContainerColor 都是浅底反色，
+                            // 选中/未选中几乎看不出差别，只能靠图标区分。
+                            // 图标槽位常驻（选中/未选中各画一个图标），chip 宽度恒定，
+                            // 切换选中时焦点框和目标位置不会跳动；也不使用 Checkbox 组件，
+                            // 避免多出一个可聚焦节点。
+                            leadingIcon = {
+                                Icon(
+                                    modifier = Modifier.size(20.dp),
+                                    imageVector =
+                                        if (selected) {
+                                            Icons.Rounded.CheckBox
+                                        } else {
+                                            Icons.Rounded.CheckBoxOutlineBlank
+                                        },
+                                    contentDescription = null,
+                                )
+                            },
                             onClick = {
                                 if (selectedIds.contains(folder.id)) {
                                     selectedIds.remove(folder.id)
